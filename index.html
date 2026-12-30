@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy New Year 2027</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:#06080e;color:#cdd7e1;display:flex;flex-direction:column;font-family:ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#sky{position:relative;flex:1;min-height:0;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#wish{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;opacity:0;transition:opacity 1.5s;text-shadow:0 0 8px #000,0 0 3px #000;font-weight:bold}
+#wish.on{opacity:1}
+#wish div{font-size:clamp(20px,5vh,40px);color:#fff}
+#wish h1{margin:8px 0;color:#ffcd64;font-size:clamp(30px,8vh,72px);line-height:1.15}
+#wish p{font-size:clamp(14px,2.3vh,19px);max-width:30em;line-height:1.6}
+#code{height:24%;overflow:hidden;padding:8px 12px;font-size:11px;line-height:1.5}
+#code b{color:#78f0c8}
+pre{margin:6px 0;white-space:pre}
+</style>
+</head>
+<body>
+<div id="sky"><canvas id="c"></canvas>
+<div id="wish"><div id="dear"></div><h1>HAPPY<br>NEW YEAR<br>2027</h1>
+<p>May this year bring you good health,<br>happiness and success in all you do.</p><p style="color:#96ebd2">Keep shining!</p></div></div>
+<div id="code"><b id="fn"></b><pre id="src"></pre></div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,S,parts=[],t0=performance.now(),next=0,last=t0;
+function size(){const r=devicePixelRatio||1;W=c.parentNode.clientWidth;H=c.parentNode.clientHeight;c.width=W*r;c.height=H*r;g.setTransform(r,0,0,r,0,0);S=Math.min(W,H)/600}
+function greet(){let n='';try{n=decodeURIComponent(location.hash.slice(1)).replace(/-/g,' ').trim()}catch(e){}$('dear').textContent='Dear '+(n||'Friend')+','}
+addEventListener('resize',size);addEventListener('hashchange',greet);size();greet();
+function burst(x,y,color,count,speed,life){
+  for(let i=0;i<count;i++){
+    const a=Math.random()*6.283,s=Math.sqrt(Math.random()*.6+.4)*speed*S;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:life*(.7+Math.random()*.5),age:0});
+  }
+}
+function rocket(t){
+  const x=W/2,y=H-(H*.65)*Math.min(t/1.6,1);
+  parts.push({x,y,vx:0,vy:0,color:'#ffdcb4',life:.4,age:0});
+}
+function whiteBurst(){burst(W/2,H*.35,'#fff2d8',260,330,2)}
+function colourShell(){
+  const tint=['#ff3c5a','#3cc8ff','#5aff8c','#c864ff','#ffbe32'][Math.random()*5|0];
+  burst(W*(.15+Math.random()*.7),H*(.12+Math.random()*.45),tint,110,230,1.7);
+}
+function goldenShell(){burst(W/2,H*.35,'#ffb446',600,480,4)}
+function city(){
+  const d=H-30;g.strokeStyle='#355a8c';g.lineWidth=1;g.beginPath();
+  for(const x of [W*.12,W*.88]){
+    for(let o=-80;o<=80;o+=16){g.moveTo(x,d-70);g.lineTo(x+o,d)}
+    g.moveTo(x,d-75);g.lineTo(x,H);
+  }
+  g.moveTo(0,d);g.lineTo(W,d);g.stroke();g.fillStyle='#ffdca0';
+  for(let x=4;x<W;x+=14)g.fillRect(x,d-1,2,2);
+}
+function frame(now){
+  const t=(now-t0)/1000,dt=Math.min((now-last)/1000,.05);last=now;
+  g.globalCompositeOperation='source-over';g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);city();
+  g.globalCompositeOperation='lighter';
+  let fn=rocket;
+  if(t<1.6)rocket(t);
+  else if(next===0){whiteBurst();next=3}
+  else if(t>=next){
+    if(t<6){colourShell();next=t+.3}
+    else if(t<6.3){goldenShell();next=10}
+    else{colourShell();if(Math.random()<.3)goldenShell();next=t+1.1}
+  }
+  if(t>=1.6)fn=t<3?whiteBurst:t<6||t>10?colourShell:goldenShell;
+  parts=parts.filter(p=>(p.age+=dt)<p.life);
+  for(const p of parts){
+    p.vx*=1-1.8*dt;p.vy=p.vy*(1-1.8*dt)+90*S*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    g.globalAlpha=1-p.age/p.life;g.fillStyle=p.color;g.fillRect(p.x,p.y,2.4,2.4);
+  }
+  g.globalAlpha=1;
+  if($('fn').textContent!==fn.name+'()'){$('fn').textContent=fn.name+'()';$('src').textContent=fn.toString()}
+  $('wish').classList.toggle('on',t>8);
+  requestAnimationFrame(frame);
+}
+c.parentNode.addEventListener('click',()=>{t0=performance.now();next=0;parts=[]});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
